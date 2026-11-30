@@ -2,6 +2,7 @@
 *.out
 bin/
 out/
+mandelbrot.csv
 __pycache__/
 .vscode/
 ~$*.docx
