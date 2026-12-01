@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 #include "timer.h"
 
@@ -47,6 +48,7 @@ int main(int argc, char* argv[]) {
    Write_step(out, 0.0);
    GET_TIME(start);
    for (long step = 1; step <= n_steps; step++) {
+      memset(forces, 0, n*sizeof(vect_t));
       for (int q = 0; q < n; q++) Compute_force(q);
       for (int q = 0; q < n; q++) Update_part(q, delta_t);
       Write_step(out, step*delta_t);
@@ -89,13 +91,14 @@ void Read_input(char* file_name) {
 void Compute_force(int q) {
    vect_t diff;
 
-   for (int d = 0; d < DIM; d++) forces[q][d] = 0.0;
-   for (int k = 0; k < n; k++) {
-      if (k == q) continue;
+   for (int k = q + 1; k < n; k++) {
       for (int d = 0; d < DIM; d++) diff[d] = particles[k].s[d] - particles[q].s[d];
       double dist = sqrt(diff[X]*diff[X] + diff[Y]*diff[Y] + diff[Z]*diff[Z]);
       double c = G*particles[q].m*particles[k].m/(dist*dist*dist);
-      for (int d = 0; d < DIM; d++) forces[q][d] += c*diff[d];
+      for (int d = 0; d < DIM; d++) {
+         forces[q][d] += c*diff[d];
+         forces[k][d] -= c*diff[d];
+      }
    }
 }
 
