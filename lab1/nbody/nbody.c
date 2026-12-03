@@ -120,7 +120,7 @@ void* Thread_work(void* rank) {
 
    for (long step = 1; step <= n_steps; step++) {
       memset(my_forces, 0, n*sizeof(vect_t));
-      for (int q = my_first; q < my_last; q++) Compute_force(q, my_forces);
+      for (int q = my_rank; q < n; q += thread_count) Compute_force(q, my_forces);
       Barrier();
       for (int q = my_first; q < my_last; q++) {
          for (int d = 0; d < DIM; d++) forces[q][d] = 0.0;
