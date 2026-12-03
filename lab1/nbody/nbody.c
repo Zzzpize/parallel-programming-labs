@@ -54,6 +54,7 @@ int main(int argc, char* argv[]) {
    n_steps = lround(t_end/delta_t);
    forces = malloc(n*sizeof(vect_t));
    loc_forces = malloc(thread_count*n*sizeof(vect_t));
+#  ifndef NO_OUTPUT
    out = fopen("nbody.csv", "w");
    if (out == NULL) {
       perror("nbody.csv");
@@ -61,6 +62,7 @@ int main(int argc, char* argv[]) {
    }
    Write_header(out);
    Write_step(out, 0.0);
+#  endif
    pthread_mutex_init(&barrier_mutex, NULL);
    pthread_cond_init(&barrier_cond, NULL);
    pthread_t* thread_handles = malloc(thread_count*sizeof(pthread_t));
@@ -75,7 +77,9 @@ int main(int argc, char* argv[]) {
    for (int i = 0; i < thread_count; i++) pthread_join(thread_handles[i], NULL);
    GET_TIME(finish);
    printf("Elapsed time = %e seconds\n", finish - start);
+#  ifndef NO_OUTPUT
    fclose(out);
+#  endif
    pthread_cond_destroy(&barrier_cond);
    pthread_mutex_destroy(&barrier_mutex);
    free(thread_handles);
@@ -129,7 +133,9 @@ void* Thread_work(void* rank) {
          Update_part(q);
       }
       Barrier();
+#     ifndef NO_OUTPUT
       if (my_rank == 0) Write_step(out, step*delta_t);
+#     endif
    }
    return NULL;
 }
