@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <pthread.h>
 #include "my_rand.h"
 #include "timer.h"
@@ -29,13 +28,7 @@ int main(int argc, char* argv[]) {
    points = malloc(2*npoints*sizeof(double));
    pthread_t* thread_handles = malloc(thread_count*sizeof(pthread_t));
    GET_TIME(start);
-   for (long i = 0; i < thread_count; i++) {
-      int err = pthread_create(&thread_handles[i], NULL, Find_points, (void*) i);
-      if (err != 0) {
-         fprintf(stderr, "pthread_create: %s\n", strerror(err));
-         exit(1);
-      }
-   }
+   for (long i = 0; i < thread_count; i++) pthread_create(&thread_handles[i], NULL, Find_points, (void*) i);
    for (int i = 0; i < thread_count; i++) pthread_join(thread_handles[i], NULL);
    GET_TIME(finish);
    printf("Elapsed time = %e seconds\n", finish - start);

@@ -25,7 +25,6 @@ int n;
 long n_steps;
 double delta_t = DEFAULT_DT;
 struct particle_s* particles;
-vect_t* forces;
 vect_t* loc_forces;
 FILE* out;
 
@@ -39,7 +38,7 @@ void Read_input(char* file_name);
 void* Thread_work(void* rank);
 void Barrier(void);
 void Compute_force(int q, vect_t* my_forces);
-void Update_part(int q);
+void Update_part(int q, vect_t f);
 void Write_header(FILE* f);
 void Write_step(FILE* f, double t);
 
@@ -52,7 +51,6 @@ int main(int argc, char* argv[]) {
    if (thread_count <= 0 || t_end <= 0 || delta_t <= 0) Usage(argv[0]);
    Read_input(argv[3]);
    n_steps = lround(t_end/delta_t);
-   forces = malloc(n*sizeof(vect_t));
    loc_forces = malloc(thread_count*n*sizeof(vect_t));
 #  ifndef NO_OUTPUT
    out = fopen("nbody.csv", "w");
@@ -67,13 +65,7 @@ int main(int argc, char* argv[]) {
    pthread_cond_init(&barrier_cond, NULL);
    pthread_t* thread_handles = malloc(thread_count*sizeof(pthread_t));
    GET_TIME(start);
-   for (long i = 0; i < thread_count; i++) {
-      int err = pthread_create(&thread_handles[i], NULL, Thread_work, (void*) i);
-      if (err != 0) {
-         fprintf(stderr, "pthread_create: %s\n", strerror(err));
-         exit(1);
-      }
-   }
+   for (long i = 0; i < thread_count; i++) pthread_create(&thread_handles[i], NULL, Thread_work, (void*) i);
    for (int i = 0; i < thread_count; i++) pthread_join(thread_handles[i], NULL);
    GET_TIME(finish);
    printf("Elapsed time = %e seconds\n", finish - start);
@@ -84,7 +76,6 @@ int main(int argc, char* argv[]) {
    pthread_mutex_destroy(&barrier_mutex);
    free(thread_handles);
    free(loc_forces);
-   free(forces);
    free(particles);
    return 0;
 }
@@ -127,10 +118,10 @@ void* Thread_work(void* rank) {
       for (int q = my_rank; q < n; q += thread_count) Compute_force(q, my_forces);
       Barrier();
       for (int q = my_first; q < my_last; q++) {
-         for (int d = 0; d < DIM; d++) forces[q][d] = 0.0;
+         vect_t f = {0.0, 0.0, 0.0};
          for (int t = 0; t < thread_count; t++)
-            for (int d = 0; d < DIM; d++) forces[q][d] += loc_forces[t*n + q][d];
-         Update_part(q);
+            for (int d = 0; d < DIM; d++) f[d] += loc_forces[t*n + q][d];
+         Update_part(q, f);
       }
       Barrier();
 #     ifndef NO_OUTPUT
@@ -168,12 +159,12 @@ void Compute_force(int q, vect_t* my_forces) {
    }
 }
 
-void Update_part(int q) {
+void Update_part(int q, vect_t f) {
    double c = delta_t/particles[q].m;
 
    for (int d = 0; d < DIM; d++) {
       particles[q].s[d] += delta_t*particles[q].v[d];
-      particles[q].v[d] += c*forces[q][d];
+      particles[q].v[d] += c*f[d];
    }
 }
 
